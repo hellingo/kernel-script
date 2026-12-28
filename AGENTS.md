@@ -628,6 +628,10 @@ down)` sends one key-down or key-up event to Windows using the existing
 key names. Windows routes the event to the focused application. Callers
 are responsible for pairing key-down and key-up events.
 
+The same option enables `keyboard.send_mouse(button, down)`. Buttons 1, 2,
+and 3 are left, right, and middle. The call sends one press or release to
+the Windows input queue. Pair each press with a release.
+
 ### Lua startup timing
 
 On script load and reload, the GUI writes a `Lua startup timing` entry to

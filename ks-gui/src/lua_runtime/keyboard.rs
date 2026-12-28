@@ -194,6 +194,17 @@ pub fn register(lua: &Lua, state: SharedKeyboardState) -> mlua::Result<()> {
         })?,
     )?;
 
+    // keyboard.send_mouse(button, down) -> nil
+    // Buttons are 1=left, 2=right, 3=middle. This shares the same GUI gate
+    // as send_key and is intended for short, explicitly bounded diagnostics.
+    module.set(
+        "send_mouse",
+        lua.create_function(|_, (button, down): (u8, bool)| {
+            ks_ui_common::input_control::send_mouse_button(button as usize, down)
+                .map_err(mlua::Error::runtime)
+        })?,
+    )?;
+
     // keyboard.is_key_down(key) -> bool
     // True while the key is held. `key` is a name ("a", "f1", "insert",
     // "shift", "mouse1", ...) or a raw VK code (integer 0-255).
