@@ -40,7 +40,7 @@ mod win32 {
 const MIN_UI_SCALE: u16 = 75;
 const DEFAULT_UI_SCALE: u16 = 100;
 const UI_SCALE_STEP: u16 = 5;
-const MAX_UI_SCALE: u16 = 125;
+const MAX_UI_SCALE: u16 = 150;
 const UI_SCALE_KEY: &str = "gui.ui_scale_percent";
 
 /// Overlay presentation cadence: 100 Hz. Lua `OnUpdate` runs once per
