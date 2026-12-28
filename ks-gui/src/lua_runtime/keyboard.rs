@@ -183,6 +183,17 @@ fn shared_state(state: &SharedKeyboardState) -> std::sync::MutexGuard<'_, Keyboa
 pub fn register(lua: &Lua, state: SharedKeyboardState) -> mlua::Result<()> {
     let module = lua.create_table()?;
 
+    // keyboard.send_key(key, down) -> nil
+    // Sends one OS-level key event only while the GUI's OS Input switch is
+    // enabled. `down` is true for key-down and false for key-up.
+    module.set(
+        "send_key",
+        lua.create_function(|_, (key, down): (Value, bool)| {
+            let vk = resolve_key(&key)?;
+            ks_ui_common::input_control::send_key(vk, down).map_err(mlua::Error::runtime)
+        })?,
+    )?;
+
     // keyboard.is_key_down(key) -> bool
     // True while the key is held. `key` is a name ("a", "f1", "insert",
     // "shift", "mouse1", ...) or a raw VK code (integer 0-255).

@@ -620,6 +620,14 @@ is required:
 cargo build --profile gui-release -p ks-gui
 ```
 
+### Optional OS keyboard input
+
+The GUI's OS keyboard input option is off by default. The GUI persists
+the setting as `gui.enable_os_input`. When enabled, `keyboard.send_key(key,
+down)` sends one key-down or key-up event to Windows using the existing
+key names. Windows routes the event to the focused application. Callers
+are responsible for pairing key-down and key-up events.
+
 ### Lua startup timing
 
 On script load and reload, the GUI writes a `Lua startup timing` entry to

@@ -22,6 +22,7 @@
 pub mod config_store;
 pub mod driver;
 mod font;
+pub mod input_control;
 pub mod lang;
 pub mod sync_ipc;
 

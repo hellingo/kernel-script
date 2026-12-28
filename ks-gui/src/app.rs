@@ -59,6 +59,7 @@ pub(crate) struct KernelScriptApp {
     show_fps: bool,
     ui_scale_percent: u16,
     ui_scale_draft: u16,
+    os_input_enabled: bool,
     last_frame_at: Instant,
 }
 
@@ -74,7 +75,7 @@ impl KernelScriptApp {
         let runtime = LuaRuntimeManager::new(script_dir)?;
         // Restore the UI language before the first frame renders.
         crate::lang::restore(&runtime.config_store());
-        let (show_fps, ui_scale_percent) = {
+        let (show_fps, ui_scale_percent, os_input_enabled) = {
             let config = runtime.config_store();
             let store = config.lock().unwrap();
             let show_fps = match store.get("gui.show_fps") {
@@ -89,8 +90,13 @@ impl KernelScriptApp {
                 }
                 _ => DEFAULT_UI_SCALE,
             };
-            (show_fps, ui_scale)
+            let os_input_enabled = matches!(
+                store.get(ks_ui_common::input_control::OS_INPUT_CONFIG_KEY),
+                Some(crate::config_store::ConfigValue::Bool(true))
+            );
+            (show_fps, ui_scale, os_input_enabled)
         };
+        crate::input_control::set_os_input_enabled(os_input_enabled);
         Ok(Self {
             driver: crate::driver::DriverControl::new(),
             runtime,
@@ -102,6 +108,7 @@ impl KernelScriptApp {
             show_fps,
             ui_scale_percent,
             ui_scale_draft: ui_scale_percent,
+            os_input_enabled,
             last_frame_at: Instant::now(),
         })
     }
@@ -166,6 +173,7 @@ impl KernelScriptApp {
         let mut quit = false;
         let mut fps_changed = false;
         let mut scale_changed = false;
+        let mut os_input_changed = false;
         let response = egui::Window::new(strings.overlay_title)
             .default_pos(egui::pos2(16.0, 16.0))
             .resizable(false)
@@ -188,6 +196,9 @@ impl KernelScriptApp {
                     }
                 });
                 fps_changed = ui.checkbox(&mut self.show_fps, strings.show_fps).changed();
+                os_input_changed = ui
+                    .checkbox(&mut self.os_input_enabled, strings.os_input)
+                    .changed();
                 ui.label(format!("{} · {}%", strings.ui_scale, self.ui_scale_draft));
                 let slider = ui.add(
                     egui::Slider::new(&mut self.ui_scale_draft, MIN_UI_SCALE..=MAX_UI_SCALE)
@@ -211,7 +222,10 @@ impl KernelScriptApp {
         if quit {
             self.quit_requested = true;
         }
-        if fps_changed || scale_changed {
+        if os_input_changed {
+            crate::input_control::set_os_input_enabled(self.os_input_enabled);
+        }
+        if fps_changed || scale_changed || os_input_changed {
             let config = self.runtime.config_store();
             if let Ok(mut store) = config.lock() {
                 if fps_changed {
@@ -224,6 +238,12 @@ impl KernelScriptApp {
                     store.set(
                         UI_SCALE_KEY,
                         crate::config_store::ConfigValue::Int(i64::from(self.ui_scale_percent)),
+                    );
+                }
+                if os_input_changed {
+                    store.set(
+                        ks_ui_common::input_control::OS_INPUT_CONFIG_KEY,
+                        crate::config_store::ConfigValue::Bool(self.os_input_enabled),
                     );
                 }
                 store.flush();
