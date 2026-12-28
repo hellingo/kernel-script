@@ -291,15 +291,37 @@ impl LuaRuntime {
         let source = fs::read_to_string(script_path).map_err(mlua::Error::external)?;
         // Compilation is finite host work; keep it out of the user-code
         // execution budget so slower CPUs can load large, ordinary Lua files.
+        let compile_start = Instant::now();
         let chunk = lua
             .load(&source)
             .set_name(script_path.to_string_lossy().as_ref())
-            .into_function()?;
+            .into_function();
+        let compile_elapsed = compile_start.elapsed();
+        let chunk = chunk?;
+        let chunk_start = Instant::now();
         execution::set_deadline(&deadline, Some(START_BUDGET));
         let load_result = chunk.call::<()>(());
         execution::set_deadline(&deadline, None);
-        load_result?;
-        execution::call_budgeted(&lua, &deadline, "OnStart", (), START_BUDGET)?;
+        let chunk_elapsed = chunk_start.elapsed();
+
+        let on_start = Instant::now();
+        let start_result = load_result
+            .and_then(|()| execution::call_budgeted(&lua, &deadline, "OnStart", (), START_BUDGET));
+        let on_start_elapsed = on_start.elapsed();
+        let original_load_elapsed = compile_elapsed + chunk_elapsed;
+        tracing::info!(
+            script = %script_path.display(),
+            compile_ms = compile_elapsed.as_secs_f64() * 1000.0,
+            chunk_ms = chunk_elapsed.as_secs_f64() * 1000.0,
+            compile_and_chunk_ms = original_load_elapsed.as_secs_f64() * 1000.0,
+            on_start_ms = on_start_elapsed.as_secs_f64() * 1000.0,
+            startup_budget_ms = START_BUDGET.as_millis() as u64,
+            compile_and_chunk_over_budget = original_load_elapsed >= START_BUDGET,
+            on_start_over_budget = on_start_elapsed >= START_BUDGET,
+            success = start_result.is_ok(),
+            "Lua startup timing"
+        );
+        start_result?;
         Ok((lua, deadline))
     }
 

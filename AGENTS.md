@@ -620,6 +620,17 @@ is required:
 cargo build --profile gui-release -p ks-gui
 ```
 
+### Lua startup timing
+
+On script load and reload, the GUI writes a `Lua startup timing` entry to
+`ks-gui.log` after the compiled chunk has been loaded. The entry records
+`compile_ms` (source compilation and chunk creation), `chunk_ms` (top-level
+execution), and `on_start_ms` (the startup callback). Check `success` before
+interpreting the callback duration. `compile_and_chunk_ms` and its budget
+flag are for comparison with hosts running both stages under a shared
+100 ms deadline. This GUI starts the chunk deadline after compilation and
+uses a separate deadline for `OnStart`.
+
 `ks-inspector` has no `catch_unwind`, so the normal release profile is
 correct for it:
 
